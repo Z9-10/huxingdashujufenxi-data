@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>护心达小程序 - 数据分析平台</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- 引入Font Awesome图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入日期选择器 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/zh.js"></script>
+    
+    <!-- 自定义Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sidebar: '#0F172A', // 侧边栏深蓝色
+                        primary: '#2563EB', // 主蓝色
+                        secondary: '#10B981', // 绿色（获客成本）
+                        accent: '#F59E0B', // 橙色
+                        neutral: '#64748B', // 中性灰
+                        danger: '#EF4444', // 红色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    keyframes: {
+                        'fade-in-out': {
+                            '0%': { opacity: '0' },
+                            '10%': { opacity: '1' },
+                            '90%': { opacity: '1' },
+                            '100%': { opacity: '0' }
+                        }
+                    },
+                    animation: {
+                        'fade-in-out': 'fade-in-out 3.5s ease-in-out'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .sidebar-item {
+                @apply flex items-center gap-3 px-4 py-3 text-gray-300 hover:bg-primary/20 hover:text-white transition-all duration-200 cursor-pointer;
+            }
+            .sidebar-item.active {
+                @apply bg-primary text-white border-l-4 border-white;
+            }
+            .data-card {
+                @apply bg-white rounded-lg shadow-md p-4 flex flex-col justify-between;
+            }
+            .progress-bar {
+                @apply h-2 rounded-full mt-2 overflow-hidden;
+            }
+            .table-sortable th {
+                @apply cursor-pointer hover:text-primary transition-colors;
+            }
+            .badge {
+                @apply px-2 py-1 rounded-full text-xs font-medium;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans flex h-screen overflow-hidden">
+    <!-- 侧边栏 -->
+    <aside class="w-64 bg-sidebar text-white h-full shadow-lg shrink-0 transition-all duration-300 md:translate-x-0" id="sidebar">
+        <div class="p-4 text-xl font-bold border-b border-gray-700 flex justify-between items-center">
+            <span>护心达小程序</span>
+            <button class="md:hidden text-gray-300 hover:text-white" onclick="toggleSidebar()">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="mt-4">
+            <div class="sidebar-item active">
+                <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                <span>数据分析-概况分析</span>
+            </div>
+            <div class="sidebar-item">
+              <div></div>
+                <i class="fa-solid fa-users w-5 text-center"></i>
+                <span><a href="file:///C:/Users/Z2005/Desktop/%E6%96%B0%E5%BB%BA%E6%96%87%E4%BB%B6%E5%A4%B9/%E7%94%A8%E6%88%B7%E5%88%86%E6%9E%90.html">用户分析</a></span>
+            </div>
+            <div class="sidebar-item">
+                <i class="fa-solid fa-weixin w-5 text-center"></i>
+                <span>微信小程序后台</span>
+            </div>
+            
+            <!-- 带下拉的菜单 -->
+            <div class="mt-2">
+                <div class="sidebar-item flex justify-between items-center" onclick="toggleSubmenu('data-ops')">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-database w-5 text-center"></i>
+                        <span>数据操作</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-down text-xs transition-transform duration-200" id="data-ops-icon"></i>
+                </div>
+                <div id="data-ops-submenu" class="hidden pl-10 py-2">
+                    <div class="px-2 py-2 text-gray-300 hover:text-white cursor-pointer" onclick="exportData('all')">数据导入</div>
+                    <div class="px-2 py-2 text-gray-300 hover:text-white cursor-pointer" onclick="exportData('all')">数据导出</div>
+                    <div class="px-2 py-2 text-gray-300 hover:text-white cursor-pointer">数据清理</div>
+                </div>
+            </div>
+            
+            <div class="sidebar-item">
+                <i class="fa-solid fa-hospital w-5 text-center"></i>
+                <span>合作医院</span>
+            </div>
+            <div class="sidebar-item">
+                <i class="fa-solid fa-user-tag w-5 text-center"></i>
+                <span>获客主体</span>
+            </div>
+            <div class="sidebar-item">
+                <i class="fa-solid fa-heart-pulse w-5 text-center"></i>
+                <span>数据核心</span>
+            </div>
+            <div class="sidebar-item">
+                <i class="fa-solid fa-magnifying-glass-chart w-5 text-center"></i>
+                <span>获客分析</span>
+            </div>
+        </div>
+        
+        <!-- 侧边栏底部信息 -->
+        <div class="absolute bottom-0 w-full p-4 border-t border-gray-700 text-sm text-gray-400">
+            <div class="mb-2">数据更新时间</div>
+            <div class="text-white font-medium">2026-01-19 18:30</div>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="flex-1 overflow-auto p-6 bg-gray-50" id="main-content">
+        <!-- 顶部导航 -->
+        <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+            <div class="text-2xl font-bold text-gray-800">概况分析 - 近30天（线下推广周期）</div>
+            <div class="flex items-center gap-4">
+                <!-- 移动端侧边栏切换按钮 -->
+                <button class="md:hidden text-gray-500 hover:text-primary" onclick="toggleSidebar()">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="relative">
+                    <input type="text" placeholder="搜索数据..." class="pl-8 pr-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm">
+                    <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                </div>
+                <button class="relative text-gray-500 hover:text-primary transition-colors">
+                    <i class="fa-solid fa-bell"></i>
+                    <span class="absolute -top-1 -right-1 w-2 h-2 bg-danger rounded-full"></span>
+                </button>
+                <div class="w-8 h-8 rounded-full bg-gray-300 overflow-hidden border-2 border-white shadow">
+                    <img src="https://picsum.photos/200/200" alt="用户头像" class="w-full h-full object-cover">
+                </div>
+                <span class="text-gray-700 hidden sm:inline">数据管理员</span>
+            </div>
+        </div>
+
+        <!-- 高级时间筛选 -->
+        <div class="flex flex-wrap justify-between items-center mb-6 gap-4">
+            <div class="flex items-center gap-3">
+                <button class="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-download"></i>
+                    <span onclick="exportData('all')">导出全部数据</span>
+                </button>
+                <button class="bg-white border border-gray-300 px-4 py-2 rounded-md hover:bg-gray-50 transition-colors flex items-center gap-2">
+                    <i class="fa-solid fa-refresh"></i>
+                    <span onclick="refreshData()">刷新数据</span>
+                </button>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div class="text-sm text-gray-600">日期范围：</div>
+                <div class="relative w-64">
+                    <input type="text" id="date-range" class="w-full bg-white border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary text-sm" placeholder="选择日期范围">
+                    <i class="fa-solid fa-calendar absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"></i>
+                </div>
+                <button class="bg-gray-200 hover:bg-gray-300 px-3 py-2 rounded-md transition-colors" onclick="resetDateRange()">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 数据卡片区域 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- 累计用户数 -->
+            <div class="data-card hover:shadow-lg transition-shadow group">
+                <div class="flex justify-between items-start">
+                    <div class="text-gray-600 text-sm mb-1">累计用户数</div>
+                    <button class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-primary transition-opacity" onclick="showDetail('total-users')">
+                        <i class="fa-solid fa-ellipsis-v"></i>
+                    </button>
+                </div>
+                <div class="text-4xl font-bold text-primary mb-2">42,800</div>
+                <div class="flex items-center text-sm mb-2">
+                    <span class="text-green-600 flex items-center">
+                        <i class="fa-solid fa-arrow-up mr-1"></i>12.5%
+                    </span>
+                    <span class="text-gray-500 ml-2">环比上月</span>
+                </div>
+                <div class="progress-bar bg-gray-200">
+                    <div class="bg-primary h-full w-[90%] transition-all duration-500 group-hover:w-[92%]"></div>
+                </div>
+            </div>
+            
+            <!-- 日均新增用户 -->
+            <div class="data-card hover:shadow-lg transition-shadow group">
+                <div class="flex justify-between items-start">
+                    <div class="text-gray-600 text-sm mb-1">日均新增用户</div>
+                    <button class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-primary transition-opacity" onclick="showDetail('daily-new-users')">
+                        <i class="fa-solid fa-ellipsis-v"></i>
+                    </button>
+                </div>
+                <div class="text-4xl font-bold text-gray-800 mb-2">1,260</div>
+                <div class="flex items-center text-sm mb-2">
+                    <span class="text-red-600 flex items-center">
+                        <i class="fa-solid fa-arrow-down mr-1"></i>3.8%
+                    </span>
+                    <span class="text-gray-500 ml-2">环比上月</span>
+                </div>
+                <div class="progress-bar bg-gray-200">
+                    <div class="bg-gray-400 h-full w-[75%] transition-all duration-500 group-hover:w-[73%]"></div>
+                </div>
+            </div>
+            
+            <!-- 日均访问量 -->
+            <div class="data-card hover:shadow-lg transition-shadow group">
+                <div class="flex justify-between items-start">
+                    <div class="text-gray-600 text-sm mb-1">日均访问量</div>
+                    <button class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-primary transition-opacity" onclick="showDetail('daily-views')">
+                        <i class="fa-solid fa-ellipsis-v"></i>
+                    </button>
+                </div>
+                <div class="text-4xl font-bold text-gray-800 mb-2">9,850</div>
+                <div class="flex items-center text-sm mb-2">
+                    <span class="text-green-600 flex items-center">
+                        <i class="fa-solid fa-arrow-up mr-1"></i>8.5%
+                    </span>
+                    <span class="text-gray-500 ml-2">环比上月</span>
+                </div>
+                <div class="progress-bar bg-gray-200">
+                    <div class="bg-primary h-full w-[85%] transition-all duration-500 group-hover:w-[87%]"></div>
+                </div>
+            </div>
+            
+            <!-- 核心访问量 -->
+            <div class="data-card hover:shadow-lg transition-shadow group">
+                <div class="flex justify-between items-start">
+                    <div class="text-gray-600 text-sm mb-1">核心访问量</div>
+                    <button class="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-primary transition-opacity" onclick="showDetail('core-views')">
+                        <i class="fa-solid fa-ellipsis-v"></i>
+                    </button>
+                </div>
+                <div class="text-4xl font-bold text-gray-800 mb-2">82%</div>
+                <div class="flex flex-wrap items-center text-sm mb-2 gap-2">
+                    <span class="badge bg-secondary/20 text-secondary">获客成本相关</span>
+                    <span class="text-green-600 flex items-center">
+                        <i class="fa-solid fa-arrow-up mr-1"></i>5.2%
+                    </span>
+                </div>
+                <div class="progress-bar bg-gray-200">
+                    <div class="bg-secondary h-full w-[82%] transition-all duration-500 group-hover:w-[84%]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 合作医院表格 -->
+        <div class="bg-white rounded-lg shadow-md mb-8 overflow-hidden hover:shadow-lg transition-shadow">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="font-semibold text-gray-800">合作医院数据统计</h3>
+                <div class="flex items-center gap-2">
+                    <div class="relative">
+                        <input type="text" placeholder="搜索医院..." class="pl-8 pr-4 py-1 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm w-48">
+                        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm"></i>
+                    </div>
+                    <button class="text-primary hover:text-primary/80 text-sm flex items-center gap-1" onclick="exportData('hospitals')">
+                        <i class="fa-solid fa-download"></i>
+                        导出
+                    </button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 table-sortable">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" onclick="sortTable(0)">
+                                合作类型 <i class="fa-solid fa-sort ml-1 text-gray-400"></i>
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" onclick="sortTable(1)">
+                                合作机构名称 <i class="fa-solid fa-sort ml-1 text-gray-400"></i>
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">对接科室</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">合作状态</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" onclick="sortTable(4)">
+                                覆盖用户数 <i class="fa-solid fa-sort ml-1 text-gray-400"></i>
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider" onclick="sortTable(5)">
+                                转化率 <i class="fa-solid fa-sort ml-1 text-gray-400"></i>
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="hospital-table-body">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">核心合作医院</td>
+                            <td align="center" class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">***********</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">心内科</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="badge bg-green-100 text-green-800">已生效</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">12,500</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">85%</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-primary">
+                                <button class="hover:text-primary/80 mr-3" onclick="viewHospitalDetail(1)">
+                                    <i class="fa-solid fa-eye"></i> 查看
+                                </button>
+                                <button class="hover:text-primary/80" onclick="editHospital(1)">
+                                    <i class="fa-solid fa-edit"></i> 编辑
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">战略合作医院</td>
+                            <td align="center" class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">***********</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">心外科、康复科</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="badge bg-green-100 text-green-800">已生效</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">18,300</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">78%</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-primary">
+                                <button class="hover:text-primary/80 mr-3" onclick="viewHospitalDetail(2)">
+                                    <i class="fa-solid fa-eye"></i> 查看
+                                </button>
+                                <button class="hover:text-primary/80" onclick="editHospital(2)">
+                                    <i class="fa-solid fa-edit"></i> 编辑
+                                </button>
+                            </td>
+                        </tr>
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">普通合作医院</td>
+                            <td align="center" class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">***********</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">全科、心内科</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="badge bg-yellow-100 text-yellow-800">待生效</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">8,700</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">65%</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-primary">
+                                <button class="hover:text-primary/80 mr-3" onclick="viewHospitalDetail(3)">
+                                    <i class="fa-solid fa-eye"></i> 查看
+                                </button>
+                                <button class="hover:text-primary/80" onclick="editHospital(3)">
+                                    <i class="fa-solid fa-edit"></i> 编辑
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- 表格分页 -->
+            <div class="px-6 py-4 flex items-center justify-between border-t border-gray-200">
+                <div class="text-sm text-gray-700">
+                    显示 <span class="font-medium">1</span> 到 <span class="font-medium">3</span> 条，共 <span class="font-medium">12</span> 条记录
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button class="px-3 py-1 rounded border border-gray-300 bg-white text-sm text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        上一页
+                    </button>
+                    <button class="px-3 py-1 rounded border border-primary bg-primary text-sm text-white">1</button>
+                    <button class="px-3 py-1 rounded border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50">2</button>
+                    <button class="px-3 py-1 rounded border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50">3</button>
+                    <button class="px-3 py-1 rounded border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50">4</button>
+                    <button class="px-3 py-1 rounded border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50">
+                        下一页
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- 核心功能使用率 -->
+            <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">核心功能使用率82%</h3>
+                    <div class="flex gap-2">
+                        <button class="text-sm text-primary hover:text-primary/80 flex items-center gap-1" onclick="changeChartType('core-function', 'pie')">
+                            <i class="fa-solid fa-chart-pie"></i> 饼图
+                        </button>
+                        <button class="text-sm text-gray-500 hover:text-primary flex items-center gap-1" onclick="changeChartType('core-function', 'bar')">
+                            <i class="fa-solid fa-chart-bar"></i> 柱状图
+                        </button>
+                    </div>
+                </div>
+                <div id="core-function-chart" class="w-full h-64"></div>
+            </div>
+            
+            <!-- 访问来源 -->
+            <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">访问来源分布</h3>
+                    <div class="flex gap-2">
+                        <button class="text-sm text-gray-500 hover:text-primary flex items-center gap-1" onclick="changeChartType('source', 'pie')">
+                            <i class="fa-solid fa-chart-pie"></i> 饼图
+                        </button>
+                        <button class="text-sm text-primary hover:text-primary/80 flex items-center gap-1" onclick="changeChartType('source', 'bar')">
+                            <i class="fa-solid fa-chart-bar"></i> 柱状图
+                        </button>
+                    </div>
+                </div>
+                <div id="source-chart" class="w-full h-64"></div>
+            </div>
+        </div>
+        
+        <!-- 用户留存率图表 -->
+        <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">用户留存率分析</h3>
+                <div class="flex gap-3">
+                    <button class="text-sm bg-primary/10 text-primary px-3 py-1 rounded-md hover:bg-primary/20 transition-colors" onclick="changeRetentionPeriod('7')">7日留存</button>
+                    <button class="text-sm bg-gray-100 text-gray-700 px-3 py-1 rounded-md hover:bg-gray-200 transition-colors" onclick="changeRetentionPeriod('30')">30日留存</button>
+                    <button class="text-sm bg-gray-100 text-gray-700 px-3 py-1 rounded-md hover:bg-gray-200 transition-colors" onclick="changeRetentionPeriod('90')">90日留存</button>
+                </div>
+            </div>
+            <div id="retention-chart" class="w-full h-72"></div>
+        </div>
+    </main>
+
+    <!-- 详情弹窗（默认隐藏） -->
+    <div id="detail-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-auto">
+            <div class="p-4 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h3 class="text-lg font-semibold text-gray-800" id="modal-title">数据详情</h3>
+                <button class="text-gray-500 hover:text-gray-700" onclick="closeModal()">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6" id="modal-content">
+                <!-- 动态内容将通过JS填充 -->
+                <div class="flex justify-center items-center py-8">
+                    <div class="text-center">
+                        <i class="fa-solid fa-chart-line text-4xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500">选择具体的数据项查看详情</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t border-gray-200 flex justify-end gap-3 sticky bottom-0 bg-white z-10">
+                <button class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" onclick="closeModal()">关闭</button>
+                <button class="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90" onclick="exportData('detail')">导出详情</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let coreFunctionChart, sourceChart, retentionChart;
+        let currentRetentionPeriod = '7';
+        
+        // 页面加载完成后初始化所有功能
+        document.addEventListener('DOMContentLoaded', function() {
+            initDatePicker();
+            initCharts();
+        });
+        
+        // 侧边栏切换（移动端）
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                mainContent.classList.remove('md:ml-0');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                mainContent.classList.add('md:ml-0');
+            }
+        }
+        
+        // 初始化日期选择器
+        function initDatePicker() {
+            flatpickr('#date-range', {
+                mode: 'range',
+                locale: 'zh',
+                defaultDate: [new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), new Date()],
+                dateFormat: 'Y-m-d',
+                onClose: function(selectedDates) {
+                    if (selectedDates.length === 2) {
+                        const startDate = selectedDates[0].toLocaleDateString();
+                        const endDate = selectedDates[1].toLocaleDateString();
+                        document.querySelector('.text-2xl.font-bold').textContent = `概况分析 - ${startDate} 至 ${endDate}`;
+                        // 这里可以添加更新数据的逻辑
+                    }
+                }
+            });
+        }
+        
+        // 重置日期范围
+        function resetDateRange() {
+            const datePicker = flatpickr('#date-range');
+            const defaultStart = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+            const defaultEnd = new Date();
+            datePicker.setDate([defaultStart, defaultEnd]);
+            document.querySelector('.text-2xl.font-bold').textContent = '概况分析 - 近30天（线下推广周期）';
+        }
+        
+        // 侧边栏下拉菜单切换
+        function toggleSubmenu(id) {
+            const submenu = document.getElementById(`${id}-submenu`);
+            const icon = document.getElementById(`${id}-icon`);
+            
+            submenu.classList.toggle('hidden');
+            icon.classList.toggle('rotate-180');
+        }
+        
+        // 显示数据详情弹窗
+        function showDetail(type) {
+            const modal = document.getElementById('detail-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalContent = document.getElementById('modal-content');
+            
+            // 设置弹窗标题
+            const titles = {
+                'total-users': '累计用户数详情',
+                'daily-new-users': '日均新增用户详情',
+                'daily-views': '日均访问量详情',
+                'core-views': '核心访问量详情',
+                'hospital-1': 'XX市第一人民医院详情',
+                'hospital-2': 'XX省心血管专科医院详情',
+                'hospital-3': 'XX市中心医院详情'
+            };
+            modalTitle.textContent = titles[type] || '数据详情';
+            
+            // 模拟填充详情内容
+            if (type.startsWith('hospital')) {
+                // 医院详情
+                const hospitalData = {
+                    'hospital-1': {
+                        name: 'XX市第一人民医院',
+                        type: '核心合作医院',
+                        dept: '心内科',
+                        status: '已生效',
+                        users: '12,500',
+                        rate: '85%',
+                        desc: '作为核心合作医院，该院心内科是区域内重点科室，用户转化率高，合作效果显著。'
+                    },
+                    'hospital-2': {
+                        name: 'XX省心血管专科医院',
+                        type: '战略合作医院',
+                        dept: '心外科、康复科',
+                        status: '已生效',
+                        users: '18,300',
+                        rate: '78%',
+                        desc: '省级专科医院，覆盖用户基数大，是平台重要的战略合作伙伴。'
+                    },
+                    'hospital-3': {
+                        name: 'XX市中心医院',
+                        type: '普通合作医院',
+                        dept: '全科、心内科',
+                        status: '待生效',
+                        users: '8,700',
+                        rate: '65%',
+                        desc: '新签约合作医院，目前处于待生效状态，预计下月正式开始数据对接。'
+                    }
+                };
+                
+                const data = hospitalData[type] || hospitalData['hospital-1'];
+                
+                modalContent.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-medium text-gray-800 mb-3">${data.name} 数据趋势</h4>
+                            <div id="detail-chart" class="w-full h-64 bg-gray-50 rounded-lg"></div>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-gray-800 mb-3">医院信息</h4>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">合作类型</span>
+                                    <span class="font-semibold text-gray-800">${data.type}</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">对接科室</span>
+                                    <span class="font-semibold text-gray-800">${data.dept}</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">合作状态</span>
+                                    <span class="font-semibold ${data.status === '已生效' ? 'text-green-600' : 'text-yellow-600'}">${data.status}</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">覆盖用户数</span>
+                                    <span class="font-semibold text-gray-800">${data.users}</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">转化率</span>
+                                    <span class="font-semibold text-gray-800">${data.rate}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <h4 class="font-medium text-gray-800 mb-3">医院说明</h4>
+                        <p class="text-gray-600 text-sm">${data.desc}</p>
+                    </div>
+                `;
+            } else {
+                // 常规数据详情
+                modalContent.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="font-medium text-gray-800 mb-3">${titles[type]}趋势</h4>
+                            <div id="detail-chart" class="w-full h-64 bg-gray-50 rounded-lg"></div>
+                        </div>
+                        <div>
+                            <h4 class="font-medium text-gray-800 mb-3">关键指标</h4>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">当前值</span>
+                                    <span class="font-semibold text-gray-800">${type === 'total-users' ? '42,800' : type === 'daily-new-users' ? '1,260' : type === 'daily-views' ? '9,850' : '82%'}</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">环比变化</span>
+                                    <span class="font-semibold ${type === 'daily-new-users' ? 'text-red-600' : 'text-green-600'}">
+                                        ${type === 'total-users' ? '+12.5%' : type === 'daily-new-users' ? '-3.8%' : type === 'daily-views' ? '+8.5%' : '+5.2%'}
+                                    </span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">同比变化</span>
+                                    <span class="font-semibold text-green-600">+18.7%</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">目标值</span>
+                                    <span class="font-semibold text-gray-800">${type === 'total-users' ? '50,000' : type === 'daily-new-users' ? '1,500' : type === 'daily-views' ? '12,000' : '90%'}</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-gray-100">
+                                    <span class="text-gray-600">完成率</span>
+                                    <span class="font-semibold text-gray-800">${type === 'total-users' ? '85.6%' : type === 'daily-new-users' ? '84.0%' : type === 'daily-views' ? '82.1%' : '91.1%'}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6">
+                        <h4 class="font-medium text-gray-800 mb-3">数据说明</h4>
+                        <p class="text-gray-600 text-sm">
+                            ${type === 'total-users' 
+                                ? '累计用户数指的是小程序上线以来的总注册用户数量，包含自然增长和推广带来的用户增长。' 
+                                : type === 'daily-new-users'
+                                    ? '日均新增用户数是所选时间段内平均每天新增的注册用户数量，反映用户增长速度。'
+                                    : type === 'daily-views'
+                                        ? '日均访问量指用户打开小程序的次数，包括重复访问，反映小程序的活跃程度。'
+                                        : '核心访问量指与获客成本直接相关的访问行为占比，是评估推广效果的重要指标。'}
+                        </p>
+                    </div>
+                `;
+            }
+            
+            // 初始化详情图表
+            setTimeout(() => {
+                const detailChart = echarts.init(document.getElementById('detail-chart'));
+                
+                let chartData = [];
+                if (type.startsWith('hospital')) {
+                    // 医院数据趋势
+                    chartData = type === 'hospital-1' ? [9500, 10200, 10800, 11500, 12000, 12300, 12500] :
+                               type === 'hospital-2' ? [15000, 15800, 16500, 17200, 17800, 18100, 18300] :
+                               [7000, 7500, 7800, 8000, 8300, 8500, 8700];
+                } else {
+                    // 常规数据趋势
+                    chartData = type === 'total-users' 
+                        ? [38000, 39200, 40100, 40800, 41500, 42100, 42800] 
+                        : type === 'daily-new-users'
+                            ? [1320, 1300, 1280, 1270, 1265, 1260, 1258]
+                            : type === 'daily-views'
+                                ? [8900, 9100, 9300, 9500, 9650, 9780, 9850]
+                                : [75, 77, 78, 80, 81, 81.5, 82];
+                }
+                
+                detailChart.setOption({
+                    tooltip: {
+                        trigger: 'axis'
+                    },
+                    grid: {
+                        left: '10%',
+                        right: '10%',
+                        bottom: '10%',
+                        top: '10%'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: ['1日', '5日', '10日', '15日', '20日', '25日', '30日']
+                    },
+                    yAxis: {
+                        type: 'value'
+                    },
+                    series: [{
+                        data: chartData,
+                        type: 'line',
+                        smooth: true,
+                        itemStyle: {
+                            color: '#2563EB'
+                        },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                                offset: 0,
+                                color: 'rgba(37, 99, 235, 0.3)'
+                            }, {
+                                offset: 1,
+                                color: 'rgba(37, 99, 235, 0.0)'
+                            }])
+                        }
+                    }]
+                });
+                
+                window.addEventListener('resize', () => {
+                    detailChart.resize();
+                });
+            }, 100);
+            
+            // 显示弹窗
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // 关闭弹窗
+        function closeModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+        
+        // 导出数据
+        function exportData(type) {
+            // 模拟导出数据的提示
+            const types = {
+                'all': '全部数据',
+                'hospitals': '合作医院数据',
+                'detail': '详情数据'
+            };
+            
+            // 创建临时通知元素
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-green-50 text-green-800 border border-green-200 px-4 py-2 rounded-lg shadow-lg z-50 flex items-center gap-2 animate-fade-in-out';
+            notification.innerHTML = `
+                <i class="fa-solid fa-check-circle text-green-500"></i>
+                <span>正在导出${types[type] || '数据'}，请稍候...</span>
+            `;
+            document.body.appendChild(notification);
+            
+            // 模拟导出过程
+            setTimeout(() => {
+                notification.innerHTML = `
+                    <i class="fa-solid fa-check-circle text-green-500"></i>
+                    <span>${types[type] || '数据'}导出成功！</span>
+                `;
+                
+                // 3秒后移除通知
+                setTimeout(() => {
+                    notification.classList.add('opacity-0', 'transition-opacity', 'duration-500');
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 500);
+                }, 3000);
+            }, 1500);
+        }
+        
+        // 刷新数据
+        function refreshData() {
+            // 显示加载状态
+            const loading = document.createElement('div');
+            loading.className = 'fixed inset-0 bg-black/20 flex items-center justify-center z-50';
+            loading.innerHTML = `
+                <div class="bg-white p-6 rounded-lg shadow-xl flex flex-col items-center gap-3">
+                    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+                    <p class="text-gray-700">正在刷新数据...</p>
+                </div>
+            `;
+            document.body.appendChild(loading);
+            
+            // 模拟数据刷新
+            setTimeout(() => {
+                document.body.removeChild(loading);
+                
+                // 显示刷新成功提示
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-4 right-4 bg-green-50 text-green-800 border border-green-200 px-4 py-2 rounded-lg shadow-lg z-50 flex items-center gap-2';
+                notification.innerHTML = `
+                    <i class="fa-solid fa-check-circle text-green-500"></i>
+                    <span>数据刷新成功！</span>
+                `;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.classList.add('opacity-0', 'transition-opacity', 'duration-500');
+                    setTimeout(() => {
+                        document.body.removeChild(notification);
+                    }, 500);
+                }, 3000);
+                
+                // 刷新图表数据
+                initCharts();
+            }, 1500);
+        }
+        
+        // 表格排序
+        function sortTable(columnIndex) {
+            // 模拟排序效果
+            const th = event.currentTarget;
+            const icon = th.querySelector('i');
+            
+            // 切换排序图标
+            if (icon.classList.contains('fa-sort')) {
+                icon.classList.remove('fa-sort');
+                icon.classList.add('fa-sort-up');
+            } else if (icon.classList.contains('fa-sort-up')) {
+                icon.classList.remove('fa-sort-up');
+                icon.classList.add('fa-sort-down');
+            } else {
+                icon.classList.remove('fa-sort-down');
+                icon.classList.add('fa-sort-up');
+            }
+            
+            // 这里可以添加实际的排序逻辑
+            console.log(`排序第${columnIndex}列`);
+            
+            // 模拟排序动画
+            const tableBody = document.getElementById('hospital-table-body');
+            tableBody.style.opacity = '0.5';
+            setTimeout(() => {
+                tableBody.style.opacity = '1';
+            }, 300);
+        }
+        
+        // 查看/编辑医院详情
+        function viewHospitalDetail(id) {
+            showDetail('hospital-' + id);
+        }
+        
+        function editHospital(id) {
+            alert(`编辑医院ID: ${id}（实际项目中可打开编辑表单）`);
+        }
+        
+        // 初始化所有图表
+        function initCharts() {
+            // 核心功能使用率图表
+            coreFunctionChart = echarts.init(document.getElementById('core-function-chart'));
+            coreFunctionChart.setOption({
+                tooltip: {
+                    trigger: 'item'
+                },
+                series: [{
+                    name: '核心功能使用率',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: [
+                        { value: 45, name: '在线咨询' },
+                        { value: 25, name: '预约挂号' },
+                        { value: 12, name: '健康档案' },
+                        { value: 8, name: '用药提醒' },
+                        { value: 10, name: '其他功能' }
+                    ],
+                    label: {
+                        show: true,
+                        formatter: '{b}: {c}%'
+                    }
+                }]
+            });
+            
+            // 访问来源图表
+            sourceChart = echarts.init(document.getElementById('source-chart'));
+            sourceChart.setOption({
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                grid: {
+                    left: '10%',
+                    right: '10%',
+                    bottom: '10%',
+                    top: '10%'
+                },
+                xAxis: {
+                    show: false
+                },
+                yAxis: {
+                    type: 'category',
+                    data: ['扫码访问', '二维码转发', '朋友圈分享', '搜索发现', '好友推荐', '其他渠道']
+                },
+                series: [{
+                    name: '访问量',
+                    type: 'bar',
+                    data: [45, 20, 15, 10, 8, 2],
+                    label: {
+                        show: true,
+                        position: 'right',
+                        formatter: '{c}%'
+                    }
+                }]
+            });
+            
+            // 用户留存率图表
+            initRetentionChart();
+            
+            // 监听窗口大小变化，自动调整图表大小
+            window.addEventListener('resize', function() {
+                coreFunctionChart.resize();
+                sourceChart.resize();
+                if (retentionChart) retentionChart.resize();
+            });
+        }
+        
+        // 初始化留存率图表
+        function initRetentionChart() {
+            retentionChart = echarts.init(document.getElementById('retention-chart'));
+            
+            // 根据不同周期设置数据
+            let xData = [];
+            let seriesData = [];
+            
+            if (currentRetentionPeriod === '7') {
+                xData = ['第1天', '第2天', '第3天', '第4天', '第5天', '第6天', '第7天'];
+                seriesData = [100, 85, 72, 65, 60, 58, 55];
+            } else if (currentRetentionPeriod === '30') {
+                xData = ['第1天', '第7天', '第14天', '第21天', '第30天'];
+                seriesData = [100, 65, 50, 40, 35];
+            } else {
+                xData = ['第1天', '第30天', '第60天', '第90天'];
+                seriesData = [100, 45, 30, 25];
+            }
+            
+            retentionChart.setOption({
+                tooltip: {
+                    trigger: 'axis'
+                },
+                grid: {
+                    left: '10%',
+                    right: '10%',
+                    bottom: '10%',
+                    top: '10%'
+                },
+                xAxis: {
+                    type: 'category',
+                    data: xData
+                },
+                yAxis: {
+                    type: 'value',
+                    max: 100,
+                    min: 0,
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                },
+                series: [{
+                    name: '留存率',
+                    type: 'line',
+                    smooth: true,
+                    data: seriesData,
+                    itemStyle: {
+                        color: '#2563EB'
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+                            offset: 0,
+                            color: 'rgba(37, 99, 235, 0.3)'
+                        }, {
+                            offset: 1,
+                            color: 'rgba(37, 99, 235, 0.0)'
+                        }])
+                    },
+                    label: {
+                        show: true,
+                        formatter: '{c}%'
+                    }
+                }]
+            });
+        }
+        
+        // 切换图表类型
+        function changeChartType(chartType, type) {
+            if (chartType === 'core-function') {
+                const option = coreFunctionChart.getOption();
+                option.series[0].type = type;
+                
+                if (type === 'bar') {
+                    option.grid = { left: '10%', right: '10%', bottom: '10%', top: '10%' };
+                    option.xAxis = { type: 'category', data: ['在线咨询', '预约挂号', '健康档案', '用药提醒', '其他功能'] };
+                    option.yAxis = { type: 'value', axisLabel: { formatter: '{value}%' } };
+                    delete option.series[0].radius;
+                    delete option.series[0].center;
+                } else {
+                    delete option.grid;
+                    delete option.xAxis;
+                    delete option.yAxis;
+                    option.series[0].radius = ['40%', '70%'];
+                    option.series[0].center = ['50%', '50%'];
+                }
+                
+                coreFunctionChart.setOption(option);
+                
+                // 更新按钮状态
+                document.querySelectorAll(`[onclick*="core-function"]`).forEach(btn => {
+                    if (btn.textContent.includes(type === 'pie' ? '饼图' : '柱状图')) {
+                        btn.classList.remove('text-gray-500');
+                        btn.classList.add('text-primary');
+                    } else {
+                        btn.classList.remove('text-primary');
+                        btn.classList.add('text-gray-500');
+                    }
+                });
+            } else if (chartType === 'source') {
+                const option = sourceChart.getOption();
+                option.series[0].type = type;
+                
+                if (type === 'pie') {
+                    delete option.grid;
+                    delete option.xAxis;
+                    delete option.yAxis;
+                    option.series[0].radius = ['40%', '70%'];
+                    option.series[0].center = ['50%', '50%'];
+                    option.series[0].label = {
+                        show: true,
+                        formatter: '{b}: {c}%'
+                    };
+                } else {
+                    option.grid = { left: '10%', right: '10%', bottom: '10%', top: '10%' };
+                    option.xAxis = { show: false };
+                    option.yAxis = {
+                        type: 'category',
+                        data: ['扫码访问', '二维码转发', '朋友圈分享', '搜索发现', '好友推荐', '其他渠道']
+                    };
+                    delete option.series[0].radius;
+                    delete option.series[0].center;
+                }
+                
+                sourceChart.setOption(option);
+                
+                // 更新按钮状态
+                document.querySelectorAll(`[onclick*="source"]`).forEach(btn => {
+                    if (btn.textContent.includes(type === 'pie' ? '饼图' : '柱状图')) {
+                        btn.classList.remove('text-gray-500');
+                        btn.classList.add('text-primary');
+                    } else {
+                        btn.classList.remove('text-primary');
+                        btn.classList.add('text-gray-500');
+                    }
+                });
+            }
+        }
+        
+        // 切换留存率周期
+        function changeRetentionPeriod(period) {
+            currentRetentionPeriod = period;
+            
+            // 更新按钮状态
+            document.querySelectorAll('[onclick*="changeRetentionPeriod"]').forEach(btn => {
+                if (btn.textContent.includes(period + '日')) {
+                    btn.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+                    btn.classList.add('bg-primary/10', 'text-primary', 'hover:bg-primary/20');
+                } else {
+                    btn.classList.remove('bg-primary/10', 'text-primary', 'hover:bg-primary/20');
+                    btn.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+                }
+            });
+            
+            // 重新初始化留存率图表
+            initRetentionChart();
+        }
+        
+        // 点击弹窗外部关闭弹窗
+        document.getElementById('detail-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
